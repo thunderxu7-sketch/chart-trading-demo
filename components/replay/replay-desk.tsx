@@ -1,8 +1,7 @@
 'use client';
-import dynamic from 'next/dynamic';
+import ReplayChart from './replay-chart';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { actionLabels, CONTEXT, ROUNDS, START_CENTS, type Action, type Game } from '@/lib/replay/model';
-const ReplayChart = dynamic(() => import('./replay-chart'), { ssr: false });
 const money = (cents: number) => (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const delta = (cents: number) => (cents > 0 ? '+' : '') + money(cents);
 const dateTime = (iso: string) => iso.slice(0, 16).replace('T', ' ');
@@ -10,6 +9,8 @@ const dateTime = (iso: string) => iso.slice(0, 16).replace('T', ' ');
 export function ReplayDesk() {
   const [game, setGame] = useState<Game | null>(null);
   const [error, setError] = useState('');
+  const [chartReady, setChartReady] = useState(false);
+  const onChartReady = useCallback(() => setChartReady(true), []);
   const [busy, setBusy] = useState(false);
   const [shareStatus, setShareStatus] = useState('');
   const lock = useRef(false);
@@ -35,7 +36,7 @@ export function ReplayDesk() {
   }, []);
   useEffect(() => { void request(); }, [request]);
   const failure = error && <div role="alert" className="replay-error">{error} <button onClick={() => void request()} disabled={busy}>重新读取</button> <a href="/replay">返回今日挑战</a></div>;
-  if (!game) return <section className="replay-loading">{failure || '正在打开本局…'}</section>;
+  if (!game) return <section className="replay-loading">{failure || <span role="status">正在加载本局 K 线…</span>}</section>;
   const { result, opponent, actions, bars } = game;
   const shareUrl = result ? new URL('/replay?vs=' + result.share, window.location.origin).href : '';
   async function copyShare() {
@@ -46,7 +47,10 @@ export function ReplayDesk() {
     <div className="replay-top"><span>BTC / USDT · 15 分钟</span><span>{game.day} 期</span></div>
     <div className="replay-columns">
       <div className="panel"><div className="replay-price"><span>最近收盘</span><strong>{money(bars.at(-1)![3])}</strong><small>USDT</small></div>
-        <ReplayChart game={game} /></div>
+        <div className="replay-chart-frame">
+          <ReplayChart game={game} onReady={onChartReady} />
+          {!chartReady && <div className="replay-chart-loading" role="status">正在绘制 K 线…</div>}
+        </div></div>
       <aside className="panel replay-controls" aria-busy={busy}>
         <h2>{result ? '本局结果' : '你的决策'}</h2>
         {result ? <>
@@ -58,7 +62,7 @@ export function ReplayDesk() {
           <p aria-live="polite">已完成 <b>{actions.length} / {ROUNDS} 步</b></p>
           <p>可用模拟资金 <b>{money(game.cash)} USDT</b></p><p>持仓 <b>{(game.sats / 1e8).toFixed(8)} BTC</b></p>
           <div className="replay-buttons">{(['buy','sell','hold'] as const).map(a =>
-            <button key={a} disabled={busy || (a === 'buy' && game.sats > 0) || (a === 'sell' && !game.sats)}
+            <button key={a} disabled={busy || !chartReady || (a === 'buy' && game.sats > 0) || (a === 'sell' && !game.sats)}
               onClick={() => void request(a, game)}>{actionLabels[a]}</button>)}</div>
           <small>买卖均按当前收盘价全仓模拟成交，手续费为零。每次决策后揭晓下一根 K 线。</small>
         </>}{failure}

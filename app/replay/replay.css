@@ -8,6 +8,8 @@
 .replay-price { padding: 20px; border-bottom: 1px solid var(--line); }
 .replay-price strong { font: 600 24px var(--mono); }
 .replay small, .replay-price span { color: var(--muted); }
+.replay-chart-frame { position: relative; }
+.replay-chart-loading { position: absolute; inset: 0; display: grid; place-items: center; background: var(--panel); color: var(--muted); }
 .replay-chart { height: 300px; width: 100%; }
 .replay-controls { padding: 20px; }
 .replay-controls b { font-family: var(--mono); color: var(--text); }
