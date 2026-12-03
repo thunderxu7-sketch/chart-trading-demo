@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     region: singapore
-    branch: btc-replay-live
+    branch: main
     buildCommand: npm ci --include=dev && npm run build
     startCommand: ./node_modules/.bin/next start -H 0.0.0.0 -p "$PORT"
     healthCheckPath: /replay

@@ -1,12 +1,22 @@
-# ARC · Next.js 14 RSC 合约交易 Demo
+# ARC · 每日 BTC 复盘挑战与本地交易 Demo
 
-面向前端架构师面试的可运行 DEX 交易面板。保留原生 Next.js 14 App Router / RSC，采用 TradingView 官方开源 **Lightweight Charts**，不是需要授权包的 Advanced Charts。
-
-默认模拟模式无需钱包。真实签名路径只连接本机 **Chain ID 31337**，调用随项目提供的测试兑换合约；行情、深度与代币均为演示数据，不是主网 DEX 或投资产品。未接入 TronWeb：EIP-6963 是 EVM 钱包发现协议，Tron 需要另一套适配。
+[开始今日 BTC 复盘](https://daily-btc-replay.onrender.com/replay) · [挑战一位已完成的玩家](https://daily-btc-replay.onrender.com/replay?vs=e1e82a41-ab5a-45cf-bfea-9945fdfddb73)
 
 ## 每日 BTC 复盘挑战
 
-首页进入 `/replay`，匿名使用 10,000 模拟 USDT 做 12 次决策。北京时间每天共用一道 BTC/USDT 历史题目，当前题库包含 120 个时段。浏览器用 HttpOnly cookie 认领本局，PostgreSQL 保存进度。重新打开同一浏览器可续玩或回看最近七期参与记录。完成后可分享链接，好友独立完成同题后能逐步对比。清除 cookie 会失去原浏览器的匿名记录入口。
+用 10,000 模拟 USDT 回放一段 BTC/USDT 历史行情，完成 12 次决策后，可以查看真实日期、持有基准和好友的逐步对比。题库共 120 个时段，北京时间每天零点换题。PostgreSQL 保存每一步，HttpOnly cookie 标识匿名玩家。使用同一浏览器可以续玩并查看最近参与的七期，清除 cookie 会失去原记录的入口。
+
+### 公网双浏览器验收
+
+2026 年 12 月 3 日在 Render 公网实例和 Neon PostgreSQL 上，用两个独立的 Chromium 配置完成验收。
+
+| 场景 | 实际结果 |
+| --- | --- |
+| 断点续玩 | 两位玩家分别在第 2 步退出浏览器，重新打开后均从 2/12 继续，BTC 持仓也已恢复。 |
+| 好友同题 | 好友从邀请链接进入时为 0/12，完成前只看到自己的操作。两人完成后互开分享链接，各自看到 12 行决策并能核对彼此第一步的差异。 |
+| 数据持久化 | PostgreSQL 中两份独立的本局记录各保存了 12 步。 |
+
+### 本地启动复盘挑战
 
 准备一个专用 PostgreSQL 数据库，在启动 Web 服务的终端设置 `REPLAY_DATABASE_URL`，然后执行：
 
@@ -18,7 +28,13 @@ npm run dev
 
 运行浏览器验收前保持服务在线。在同样设置了 `REPLAY_DATABASE_URL` 的终端执行 `npx playwright test tests/e2e/replay.spec.ts`。测试默认连接 `http://127.0.0.1:3000`，可用 `TEST_BASE_URL` 指定其他地址。[历史行情来源与许可](data/replay/SOURCE.md)。
 
-## 快速运行
+## 本地交易 Demo
+
+面向前端架构师面试的可运行 DEX 交易面板。保留原生 Next.js 14 App Router / RSC，采用 TradingView 官方开源 **Lightweight Charts**，不是需要授权包的 Advanced Charts。
+
+默认模拟模式无需钱包。真实签名路径只连接本机 **Chain ID 31337**，调用随项目提供的测试兑换合约；行情、深度与代币均为演示数据，不是主网 DEX 或投资产品。未接入 TronWeb：EIP-6963 是 EVM 钱包发现协议，Tron 需要另一套适配。
+
+### 快速运行
 
 需要 Node.js 22、npm。所有命令在本项目目录执行。
 
