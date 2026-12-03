@@ -31,14 +31,17 @@ export async function play(token: string, cmd: Command): Promise<Game> {
     const day = peer?.day ?? cmd.day ?? current;
     if (cmd.day && cmd.day !== day) throw new GameError(400, '挑战日期与链接不符。');
 
+    let started = false;
+    let played = false;
     // Only today's session or a finished friend's challenge can create a run.
     if (cmd.type === 'open' && (day === current || peer)) {
       const dayNumber = Math.floor(Date.parse(day + 'T00:00:00Z') / 86400_000);
       // 37 and 120 are coprime, so the edition visits every scenario before repeating.
       const scenario = dayNumber * 37 % COUNT;
       await tx`INSERT INTO replay_days (day, scenario) VALUES (${day}, ${scenario}) ON CONFLICT DO NOTHING`;
-      await tx`INSERT INTO replay_runs (owner_hash, day, share_id) VALUES (${owner}, ${day}, ${randomUUID()})
-        ON CONFLICT (owner_hash, day) DO NOTHING`;
+      const inserted = await tx`INSERT INTO replay_runs (owner_hash, day, share_id) VALUES (${owner}, ${day}, ${randomUUID()})
+        ON CONFLICT (owner_hash, day) DO NOTHING RETURNING 1`;
+      started = inserted.length === 1;
     }
     const [run] = await tx<(Run & { scenario: number })[]>`SELECT r.actions, r.share_id, r.day::text, d.scenario
       FROM replay_runs r JOIN replay_days d USING (day)
@@ -59,10 +62,21 @@ export async function play(token: string, cmd: Command): Promise<Game> {
         await tx`UPDATE replay_runs SET actions = array_append(actions, ${action}::text)
           WHERE owner_hash = ${owner} AND day = ${day}`;
         actions.push(action);
+        played = true;
       }
     }
     const { cash, sats, wealth, benchmark } = simulate(bars, actions);
     const finished = actions.length === ROUNDS;
+    const viaFriend = cmd.type === 'open' && !!peer && peer.share_id !== run.share_id;
+    if (started || played || viaFriend) {
+      await tx`INSERT INTO replay_activity AS a (owner_hash, started, played, finished, via_friend)
+        VALUES (${owner}, ${started}, ${played}, ${played && finished}, ${viaFriend})
+        ON CONFLICT (owner_hash, activity_day) DO UPDATE SET
+          started = a.started OR excluded.started, played = a.played OR excluded.played,
+          finished = a.finished OR excluded.finished, via_friend = a.via_friend OR excluded.via_friend
+        WHERE (excluded.started AND NOT a.started) OR (excluded.played AND NOT a.played)
+          OR (excluded.finished AND NOT a.finished) OR (excluded.via_friend AND NOT a.via_friend)`;
+    }
     const time = (offset: number) => new Date(archive.start + (start + offset) * 900_000).toISOString();
     const history = await tx<{ day: string; steps: number }[]>`SELECT day::text, cardinality(actions) AS steps
       FROM replay_runs WHERE owner_hash = ${owner} AND day <> ${day} ORDER BY day DESC LIMIT 7`;

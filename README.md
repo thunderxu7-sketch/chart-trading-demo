@@ -16,6 +16,18 @@
 | 好友同题 | 好友从邀请链接进入时为 0/12，完成前只看到自己的操作。两人完成后互开分享链接，各自看到 12 行决策并能核对彼此第一步的差异。 |
 | 数据持久化 | PostgreSQL 中两份独立的本局记录各保存了 12 步。 |
 
+### 匿名统计
+
+数据库所有者可在 Neon SQL Editor 查询每日汇总：
+
+```sql
+SELECT * FROM replay_daily_statistics ORDER BY day DESC, audience;
+```
+
+按北京时间、匿名浏览器和自然日去重。`starts` 统计新建一局，`players` 统计至少一次有效决策，`finishes` 统计提交第 12 步，`friend_entries` 统计通过有效的他人分享链接进入。D1 以统计启用以来首次开局的浏览器为分母，次日再次做有效决策才算回访。观察窗开前为 `pending`，次日内为 `in_progress`，再过零点后为 `final`。同日刷新与重复提交均去重。清除 cookie 或换浏览器会产生新的匿名身份。
+
+`pilot` 为登记的试用浏览器，`public` 为其余流量。汇总复用已有 cookie 的散列值，统计表只保存活动日期与行为标记。旧局从统计启用后的新行为开始计数。使用独立运行角色时，需授予该角色对 `replay_activity` 的 SELECT、INSERT、UPDATE 权限；汇总视图由运营者查询。
+
 ### 本地启动复盘挑战
 
 准备一个专用 PostgreSQL 数据库，在启动 Web 服务的终端设置 `REPLAY_DATABASE_URL`，然后执行：

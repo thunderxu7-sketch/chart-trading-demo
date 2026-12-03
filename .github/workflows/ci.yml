@@ -26,6 +26,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: psql "$REPLAY_DATABASE_URL" -v ON_ERROR_STOP=1 -f data/replay/schema.sql
+      - run: psql "$REPLAY_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/replay-statistics.sql
       - run: npm run verify
       - uses: actions/upload-artifact@v4
         if: always()
