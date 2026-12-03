@@ -1,0 +1,3 @@
+The BTC/USDT replay scenarios are an educational adaptation of [Binance Vision spot 15-minute klines, November 2024](https://data.binance.vision/data/spot/monthly/klines/BTCUSDT/15m/BTCUSDT-15m-2024-11.zip). Archive SHA-256: `4589ca348cb6547a59dab9cafd3ca474631f3817bfe13e692607f1074cbe2818`. The source archive was checked against its published checksum.
+
+The adaptation keeps OHLC prices in integer USDT cents, removes other fields, and divides 2,880 consecutive bars into 120 six-hour practice sessions. This dataset and the charts derived from it are licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). See the [Binance Vision dataset terms](https://github.com/binance/binance-public-data/blob/master/TERMS_AND_CONDITIONS.md).

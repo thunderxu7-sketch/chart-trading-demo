@@ -4,6 +4,20 @@
 
 默认模拟模式无需钱包。真实签名路径只连接本机 **Chain ID 31337**，调用随项目提供的测试兑换合约；行情、深度与代币均为演示数据，不是主网 DEX 或投资产品。未接入 TronWeb：EIP-6963 是 EVM 钱包发现协议，Tron 需要另一套适配。
 
+## 每日 BTC 复盘挑战
+
+首页进入 `/replay`，匿名使用 10,000 模拟 USDT 做 12 次决策。北京时间每天共用一道 BTC/USDT 历史题目，当前题库包含 120 个时段。浏览器用 HttpOnly cookie 认领本局，PostgreSQL 保存进度。重新打开同一浏览器可续玩或回看最近七期参与记录。完成后可分享链接，好友独立完成同题后能逐步对比。清除 cookie 会失去原浏览器的匿名记录入口。
+
+准备一个专用 PostgreSQL 数据库，在启动 Web 服务的终端设置 `REPLAY_DATABASE_URL`，然后执行：
+
+```sh
+psql "$REPLAY_DATABASE_URL" -v ON_ERROR_STOP=1 -f data/replay/schema.sql
+npm ci
+npm run dev
+```
+
+运行浏览器验收前保持服务在线。在同样设置了 `REPLAY_DATABASE_URL` 的终端执行 `npx playwright test tests/e2e/replay.spec.ts`。测试默认连接 `http://127.0.0.1:3000`，可用 `TEST_BASE_URL` 指定其他地址。[历史行情来源与许可](data/replay/SOURCE.md)。
+
 ## 快速运行
 
 需要 Node.js 22、npm。所有命令在本项目目录执行。
